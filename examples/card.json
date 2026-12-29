@@ -1,0 +1,31 @@
+{
+  "id": "A-DEMO",
+  "title": "有限集合上的单射自映射",
+  "summary": "有限集合 A 到自身的单射 f 一定是双射。",
+  "status": "教学示例",
+  "limits": "要求 A 有限，且定义域与陪域均为 A。",
+  "verification": "见原文第 3 行的计数论证。示例未运行 Lean。",
+  "parents": [],
+  "parent_basis": "独立示例",
+  "tags": [
+    "有限集合",
+    "单射",
+    "双射"
+  ],
+  "sources": [
+    "finite.md"
+  ],
+  "roots": [],
+  "examples": [
+    {
+      "id": "CE-SUCCESSOR",
+      "title": "后继函数漏掉 0",
+      "statement": "任意集合到自身的单射都是双射。",
+      "witness": "在非负整数上令 f(n) = n + 1。它是单射，但漏掉了 0。",
+      "scope": "仅反驳去掉有限性后的断言。",
+      "verification": "直接检查像集。",
+      "source": "finite.md",
+      "line": 5
+    }
+  ]
+}

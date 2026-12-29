@@ -1,0 +1,454 @@
+{
+  "format": 1,
+  "base": "1842a05066612faf3207bc2474bf8e567fb1710c0deced145f03681b4386cca2",
+  "cards": [
+    {
+      "kind": "lean",
+      "id": "L/Finset.all_card_le_biUnion_card_iff_exists_injective",
+      "topic": "hall",
+      "title": "无限 Hall · 两表共用一批代表元",
+      "body": "同一指标集的两份列表先逐项取交，再对交表的每个有限子族验证并集大小至少等于子族大小。指标集可以无限。",
+      "scope": "只要求交表每项有限。所得单射不保证用尽右侧，亦不强制保留旧代表。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L15",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "commonSDR",
+      "recipe": "M/commonSDR"
+    },
+    {
+      "kind": "method",
+      "id": "M/commonSDR",
+      "topic": "hall",
+      "title": "无限 Hall · 两表共用一批代表元",
+      "body": "同一指标集的两份列表先逐项取交，再对交表的每个有限子族验证并集大小至少等于子族大小。指标集可以无限。",
+      "scope": "只要求交表每项有限。所得单射不保证用尽右侧，亦不强制保留旧代表。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L15",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "commonSDR",
+      "parent": "L/Finset.all_card_le_biUnion_card_iff_exists_injective",
+      "requires": [
+        "ext.SDR.两表同域 实例",
+        "ext.SDR.逐项交有限 实例",
+        "ext.SDR.每个有限子族交表通过Hall 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "同一指标集的两份列表先逐项取交，再对交表的每个有限子族验证并集大小至少等于子族大小。指标集可以无限。",
+        "types": {
+          "实例": "Ext.SDR"
+        },
+        "goals": [
+          "ext.SDR.存在共同互异代表 实例"
+        ],
+        "given": [
+          "ext.SDR.两表同域 实例",
+          "ext.SDR.逐项交有限 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/MvPolynomial.combinatorial_nullstellensatz_exists_eval_nonzero",
+      "topic": "grid",
+      "title": "组合零点定理 · 同一个点避开两个零集",
+      "body": "有限变量上的交换整环。对乘积 fg 验最高次单项式，保证同一网格点使 f 与 g 同时非零。",
+      "scope": "须证乘积中的系数未抵消，分别非零不足。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L36",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "commonGrid",
+      "recipe": "M/commonGrid"
+    },
+    {
+      "kind": "method",
+      "id": "M/commonGrid",
+      "topic": "grid",
+      "title": "组合零点定理 · 同一个点避开两个零集",
+      "body": "有限变量上的交换整环。对乘积 fg 验最高次单项式，保证同一网格点使 f 与 g 同时非零。",
+      "scope": "须证乘积中的系数未抵消，分别非零不足。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L36",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "commonGrid",
+      "parent": "L/MvPolynomial.combinatorial_nullstellensatz_exists_eval_nonzero",
+      "requires": [
+        "ext.Grid.有限变量整环 实例",
+        "ext.Grid.两个多项式同域 实例",
+        "ext.Grid.乘积目标系数非零 实例",
+        "ext.Grid.指数和等于乘积总次数 实例",
+        "ext.Grid.逐维候选数超过对应指数 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "有限变量上的交换整环。对乘积 fg 验最高次单项式，保证同一网格点使 f 与 g 同时非零。",
+        "types": {
+          "实例": "Ext.Grid"
+        },
+        "goals": [
+          "ext.Grid.存在共同网格点 实例"
+        ],
+        "given": [
+          "ext.Grid.有限变量整环 实例",
+          "ext.Grid.两个多项式同域 实例",
+          "ext.Grid.乘积目标系数非零 实例",
+          "ext.Grid.指数和等于乘积总次数 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/exists_eq_sum_perm_of_mem_doublyStochastic",
+      "topic": "matrix",
+      "title": "Birkhoff · 双随机矩阵的置换分解",
+      "body": "同一有限集合索引的方阵分解成置换矩阵的凸组合。",
+      "scope": "不能把多个平均界归给同一个置换。额外支撑和整性限制须另证。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L51",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "distribution",
+      "recipe": "M/distribution"
+    },
+    {
+      "kind": "method",
+      "id": "M/distribution",
+      "topic": "matrix",
+      "title": "Birkhoff · 双随机矩阵的置换分解",
+      "body": "同一有限集合索引的方阵分解成置换矩阵的凸组合。",
+      "scope": "不能把多个平均界归给同一个置换。额外支撑和整性限制须另证。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L51",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "distribution",
+      "parent": "L/exists_eq_sum_perm_of_mem_doublyStochastic",
+      "requires": [
+        "ext.Birkhoff.有限行列同指标 实例",
+        "ext.Birkhoff.线性序域 实例",
+        "ext.Birkhoff.所有元素非负 实例",
+        "ext.Birkhoff.行和均为一 实例",
+        "ext.Birkhoff.列和均为一 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "同一有限集合索引的方阵分解成置换矩阵的凸组合。",
+        "types": {
+          "实例": "Ext.Birkhoff"
+        },
+        "goals": [
+          "ext.Birkhoff.存在置换凸组合 实例"
+        ],
+        "given": [
+          "ext.Birkhoff.有限行列同指标 实例",
+          "ext.Birkhoff.线性序域 实例",
+          "ext.Birkhoff.所有元素非负 实例",
+          "ext.Birkhoff.行和均为一 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/exists_seq_forall_proj_of_forall_finite",
+      "topic": "count",
+      "title": "König · 由有限层得到相容选择",
+      "body": "采用有限层的充分版本。层间投影须保持约束并满足恒等律和复合律。",
+      "scope": "每层有解仍需定义合法投影。没有给出可计算性。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L28",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "coherent",
+      "recipe": "M/coherent"
+    },
+    {
+      "kind": "method",
+      "id": "M/coherent",
+      "topic": "count",
+      "title": "König · 由有限层得到相容选择",
+      "body": "采用有限层的充分版本。层间投影须保持约束并满足恒等律和复合律。",
+      "scope": "每层有解仍需定义合法投影。没有给出可计算性。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L28",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "coherent",
+      "parent": "L/exists_seq_forall_proj_of_forall_finite",
+      "requires": [
+        "ext.Inverse.自然数分层 实例",
+        "ext.Inverse.层层非空 实例",
+        "ext.Inverse.层层有限 实例",
+        "ext.Inverse.投影恒等 实例",
+        "ext.Inverse.投影复合相容 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "采用有限层的充分版本。层间投影须保持约束并满足恒等律和复合律。",
+        "types": {
+          "实例": "Ext.Inverse"
+        },
+        "goals": [
+          "ext.Inverse.存在相容序列 实例"
+        ],
+        "given": [
+          "ext.Inverse.自然数分层 实例",
+          "ext.Inverse.层层非空 实例",
+          "ext.Inverse.层层有限 实例",
+          "ext.Inverse.投影恒等 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/SimpleGraph.not_isTutteViolator_of_isPerfectMatching",
+      "topic": "graph",
+      "title": "Tutte · 用奇分量阻断完美匹配",
+      "body": "给定一个删点集 U，检验删去 U 后奇阶分量数是否大于 |U|。",
+      "scope": "用必要条件的逆否命题。此版本未由找不到阻断集推出完美匹配。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L23",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "excludesPerfect",
+      "recipe": "M/excludesPerfect"
+    },
+    {
+      "kind": "method",
+      "id": "M/excludesPerfect",
+      "topic": "graph",
+      "title": "Tutte · 用奇分量阻断完美匹配",
+      "body": "给定一个删点集 U，检验删去 U 后奇阶分量数是否大于 |U|。",
+      "scope": "用必要条件的逆否命题。此版本未由找不到阻断集推出完美匹配。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L23",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "excludesPerfect",
+      "parent": "L/SimpleGraph.not_isTutteViolator_of_isPerfectMatching",
+      "requires": [
+        "ext.Tutte.有限简单图 实例",
+        "ext.Tutte.删点后奇分量多于删点数 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "给定一个删点集 U，检验删去 U 后奇阶分量数是否大于 |U|。",
+        "types": {
+          "实例": "Ext.Tutte"
+        },
+        "goals": [
+          "ext.Tutte.不存在完美匹配 实例"
+        ],
+        "given": [
+          "ext.Tutte.有限简单图 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/Function.minimalPeriod_iterate_eq_div_gcd",
+      "topic": "period",
+      "title": "轨道采样 · 最小周期除以最大公因数",
+      "body": "固定自映射和起点。迭代步长 n>0，采样点最小周期为 p/gcd(p,n)。",
+      "scope": "p 是起点返回的最小周期，非周期点按库定义取零。观察量或最终周期需额外桥接。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L68",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "sampledOrbit",
+      "recipe": "M/sampledOrbit"
+    },
+    {
+      "kind": "method",
+      "id": "M/sampledOrbit",
+      "topic": "period",
+      "title": "轨道采样 · 最小周期除以最大公因数",
+      "body": "固定自映射和起点。迭代步长 n>0，采样点最小周期为 p/gcd(p,n)。",
+      "scope": "p 是起点返回的最小周期，非周期点按库定义取零。观察量或最终周期需额外桥接。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L68",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "sampledOrbit",
+      "parent": "L/Function.minimalPeriod_iterate_eq_div_gcd",
+      "requires": [
+        "ext.Orbit.同一自映射与起点 实例",
+        "ext.Orbit.步长为自然数 实例",
+        "ext.Orbit.采样步长非零 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "固定自映射和起点。迭代步长 n>0，采样点最小周期为 p/gcd(p,n)。",
+        "types": {
+          "实例": "Ext.Orbit"
+        },
+        "goals": [
+          "ext.Orbit.采样最小周期公式 实例"
+        ],
+        "given": [
+          "ext.Orbit.同一自映射与起点 实例",
+          "ext.Orbit.步长为自然数 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/padicValNat.pow_sub_pow",
+      "topic": "prime",
+      "title": "LTE · 奇素数幂差赋值",
+      "body": "自然数 x>y，p 奇素且整除差、不整除 x，n>0 时 vₚ(xⁿ−yⁿ)=vₚ(x−y)+vₚ(n)。",
+      "scope": "自然数减法需方向正确。不能代入 p=2。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L57",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "valuationOdd",
+      "recipe": "M/valuationOdd"
+    },
+    {
+      "kind": "method",
+      "id": "M/valuationOdd",
+      "topic": "prime",
+      "title": "LTE · 奇素数幂差赋值",
+      "body": "自然数 x>y，p 奇素且整除差、不整除 x，n>0 时 vₚ(xⁿ−yⁿ)=vₚ(x−y)+vₚ(n)。",
+      "scope": "自然数减法需方向正确。不能代入 p=2。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L57",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "valuationOdd",
+      "parent": "L/padicValNat.pow_sub_pow",
+      "requires": [
+        "ext.LTEodd.自然数且x大于y 实例",
+        "ext.LTEodd.p为奇素数 实例",
+        "ext.LTEodd.p整除差 实例",
+        "ext.LTEodd.p不整除x 实例",
+        "ext.LTEodd.指数为正 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "自然数 x>y，p 奇素且整除差、不整除 x，n>0 时 vₚ(xⁿ−yⁿ)=vₚ(x−y)+vₚ(n)。",
+        "types": {
+          "实例": "Ext.LTEodd"
+        },
+        "goals": [
+          "ext.LTEodd.奇素数幂差赋值公式 实例"
+        ],
+        "given": [
+          "ext.LTEodd.自然数且x大于y 实例",
+          "ext.LTEodd.p为奇素数 实例",
+          "ext.LTEodd.p整除差 实例",
+          "ext.LTEodd.p不整除x 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/padicValNat.pow_two_sub_pow",
+      "topic": "prime",
+      "title": "LTE · 二进幂差赋值",
+      "body": "自然数 x>y 且皆奇，n 是正偶数。v₂(xⁿ−yⁿ)+1=v₂(x+y)+v₂(x−y)+v₂(n)。",
+      "scope": "这里有额外的和项与常数，不能直接套奇素数公式。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L62",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "valuationTwo",
+      "recipe": "M/valuationTwo"
+    },
+    {
+      "kind": "method",
+      "id": "M/valuationTwo",
+      "topic": "prime",
+      "title": "LTE · 二进幂差赋值",
+      "body": "自然数 x>y 且皆奇，n 是正偶数。v₂(xⁿ−yⁿ)+1=v₂(x+y)+v₂(x−y)+v₂(n)。",
+      "scope": "这里有额外的和项与常数，不能直接套奇素数公式。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L62",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "valuationTwo",
+      "parent": "L/padicValNat.pow_two_sub_pow",
+      "requires": [
+        "ext.LTEtwo.自然数且x大于y 实例",
+        "ext.LTEtwo.差为偶数 实例",
+        "ext.LTEtwo.x为奇数 实例",
+        "ext.LTEtwo.指数为正 实例",
+        "ext.LTEtwo.指数为偶数 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "自然数 x>y 且皆奇，n 是正偶数。v₂(xⁿ−yⁿ)+1=v₂(x+y)+v₂(x−y)+v₂(n)。",
+        "types": {
+          "实例": "Ext.LTEtwo"
+        },
+        "goals": [
+          "ext.LTEtwo.二进幂差赋值公式 实例"
+        ],
+        "given": [
+          "ext.LTEtwo.自然数且x大于y 实例",
+          "ext.LTEtwo.差为偶数 实例",
+          "ext.LTEtwo.x为奇数 实例",
+          "ext.LTEtwo.指数为正 实例"
+        ]
+      }
+    },
+    {
+      "kind": "lean",
+      "id": "L/ZMod.cauchy_davenport",
+      "topic": "additive",
+      "title": "Cauchy–Davenport · 和集填满素数阶循环群",
+      "body": "在 ZMod p 中把两个非空集的基数和与 p 比较。",
+      "scope": "示例取饱和情形。一般下界为 min(p,|A|+|B|−1)，不能直接用于合数模。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L46",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "sumsetBound",
+      "recipe": "M/sumsetBound"
+    },
+    {
+      "kind": "method",
+      "id": "M/sumsetBound",
+      "topic": "additive",
+      "title": "Cauchy–Davenport · 和集填满素数阶循环群",
+      "body": "在 ZMod p 中把两个非空集的基数和与 p 比较。",
+      "scope": "示例取饱和情形。一般下界为 min(p,|A|+|B|−1)，不能直接用于合数模。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/lean/BridgeExamples.lean#L46",
+      "source": "examples",
+      "status": "条件试算，见 Lean 示例源码",
+      "edition": "examples",
+      "keywords": "sumsetBound",
+      "parent": "L/ZMod.cauchy_davenport",
+      "requires": [
+        "ext.Sumset.两非空有限集同属ZModp 实例",
+        "ext.Sumset.两集大小和大于p 实例",
+        "ext.Sumset.p为素数 实例"
+      ],
+      "demo": {
+        "mode": "joint",
+        "context": "在 ZMod p 中把两个非空集的基数和与 p 比较。",
+        "types": {
+          "实例": "Ext.Sumset"
+        },
+        "goals": [
+          "ext.Sumset.和集大小至少p 实例"
+        ],
+        "given": [
+          "ext.Sumset.两非空有限集同属ZModp 实例",
+          "ext.Sumset.两集大小和大于p 实例"
+        ]
+      }
+    }
+  ],
+  "sources": {
+    "examples": {
+      "name": "MathModules · BridgeExamples.lean",
+      "version": "1",
+      "license": "条件提要与示例，未附第三方库"
+    }
+  }
+}

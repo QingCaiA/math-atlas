@@ -1,0 +1,119 @@
+[
+  {
+    "id": "finite",
+    "study": "A-DEMO",
+    "goal": "从单射自映射推出双射",
+    "review": "教学示例",
+    "before": "同一个集合 A 和一个自映射 f，检查由单射推出双射的路线。",
+    "advance": "还需要有限性。",
+    "open": "检查 finite A 是不是已知条件。",
+    "demo": {
+      "mode": "joint",
+      "context": "同一个集合 A 和一个自映射 f，检查由单射推出双射的路线。",
+      "types": {
+        "A": "Type",
+        "f": "Endo.A"
+      },
+      "goals": [
+        "bij A f"
+      ],
+      "given": [
+        "endo A f",
+        "inj A f"
+      ]
+    },
+    "record": "内置示例",
+    "proposals": [],
+    "limits": [
+      "仅检验当前输入，不证明一般命题。"
+    ],
+    "verified": [],
+    "refs": [
+      "L/Finite.injective_iff_bijective"
+    ]
+  },
+  {
+    "id": "joint",
+    "study": "joint",
+    "goal": "红色与圆形能否同时成立",
+    "review": "教学示例",
+    "before": "已知 a 为红色、b 为圆形，能否找到同一个既红又圆的对象？",
+    "advance": "两个条件分别有例子。",
+    "open": "能否为同一个对象补足两个条件？",
+    "demo": {
+      "mode": "joint",
+      "context": "已知 a 为红色、b 为圆形，能否找到同一个既红又圆的对象？",
+      "types": {
+        "a": "Object",
+        "b": "Object"
+      },
+      "slots": {
+        "x": "Object"
+      },
+      "goals": [
+        "red ?x",
+        "round ?x"
+      ],
+      "given": [
+        "red a",
+        "round b"
+      ]
+    },
+    "record": "内置示例",
+    "proposals": [],
+    "limits": [
+      "仅检验当前输入，不证明一般命题。"
+    ],
+    "verified": [],
+    "refs": []
+  },
+  {
+    "id": "linear",
+    "study": "linear",
+    "goal": "样本是否满足线性等式",
+    "review": "教学示例",
+    "before": "仅检查给定的整数样本。",
+    "advance": "枚举小系数齐次等式。",
+    "open": "用新的数据检验候选。",
+    "demo": {
+      "mode": "linear",
+      "context": "仅检查给定的整数样本。",
+      "names": [
+        "a",
+        "b",
+        "c"
+      ],
+      "train": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          5
+        ],
+        [
+          2,
+          4,
+          6
+        ]
+      ],
+      "hold": [
+        [
+          5,
+          4,
+          9
+        ]
+      ]
+    },
+    "record": "内置示例",
+    "proposals": [],
+    "limits": [
+      "仅检验当前输入，不证明一般命题。"
+    ],
+    "verified": [],
+    "refs": []
+  }
+]

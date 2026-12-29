@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finite",
+    "study": "A-DEMO",
+    "origin": "examples/finite.json",
+    "title": "单射自映射能否推出双射",
+    "goal": "bij A f",
+    "guard": "A 和 f 始终指同一集合和同一映射。",
+    "given": [
+      "endo A f",
+      "inj A f"
+    ],
+    "blocked": {},
+    "rules": [
+      {
+        "source": "L/Finite.injective_iff_bijective",
+        "needs": [
+          "endo A f",
+          "inj A f",
+          "finite A"
+        ],
+        "out": "bij A f",
+        "why": "有限集合上的单射自映射是双射"
+      }
+    ]
+  }
+]

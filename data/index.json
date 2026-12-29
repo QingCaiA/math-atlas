@@ -1,0 +1,149 @@
+{
+  "format": 1,
+  "cards": [
+    {
+      "id": "L/Finite.injective_iff_bijective",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有限集合上的单射自映射是双射",
+      "body": "endo ?A ?f ∧ finite ?A ∧ inj ?A ?f → bij ?A ?f",
+      "scope": "同一有限类型上的自映射。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用",
+      "demo": {
+        "mode": "joint",
+        "context": "同一个集合 A 和一个自映射 f，检查由单射推出双射的路线。",
+        "types": {
+          "A": "Type",
+          "f": "Endo.A"
+        },
+        "goals": [
+          "bij A f"
+        ],
+        "given": [
+          "endo A f",
+          "inj A f"
+        ]
+      },
+      "requires": [
+        "endo A f",
+        "inj A f",
+        "finite A"
+      ]
+    },
+    {
+      "id": "L/Finite.surjective_iff_bijective",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有限集合上的满射自映射是双射",
+      "body": "endo ?A ?f ∧ finite ?A ∧ surj ?A ?f → bij ?A ?f",
+      "scope": "同一有限类型上的自映射。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Function.LeftInverse.injective",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有左逆的映射是单射",
+      "body": "left_inverse ?A ?f → inj ?A ?f",
+      "scope": "需给出左逆，模板限制为自映射。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Function.RightInverse.surjective",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有右逆的映射是满射",
+      "body": "right_inverse ?A ?f → surj ?A ?f",
+      "scope": "需给出右逆，模板限制为自映射。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Finset.card_le_card",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有限集的包含关系给出基数上界",
+      "body": "finsets ?S ?T ∧ subset ?S ?T → card_le ?S ?T",
+      "scope": "比较同一底集的有限子集。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Finset.card_image_le",
+      "kind": "lean",
+      "topic": "count",
+      "title": "有限集的像不会比原集合更大",
+      "body": "image_defined ?S ?f → image_le ?S ?f",
+      "scope": "取同一个有限集及其在指定映射下的像。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Nat.prime_dvd_prime_iff_eq",
+      "kind": "lean",
+      "topic": "prime",
+      "title": "两个自然数素数之间的整除推出相等",
+      "body": "prime ?p ∧ prime ?q ∧ dvd ?p ?q → eq_nat ?p ?q",
+      "scope": "两个数都必须是素数。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Nat.Prime.dvd_of_dvd_pow",
+      "kind": "lean",
+      "topic": "prime",
+      "title": "素数整除幂则整除底数",
+      "body": "prime ?p ∧ dvd_pow ?p ?q ?n → dvd ?p ?q",
+      "scope": "自然数范围，需素性。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Function.Periodic.map_mod_nat",
+      "kind": "lean",
+      "topic": "period",
+      "title": "周期函数在自然数取模后保持值",
+      "body": "periodic_nat ?f ?a → reduce_nat ?f ?a",
+      "scope": "以给定自然数为周期，定义域为自然数。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    },
+    {
+      "id": "L/Nat.ModEq.pow",
+      "kind": "lean",
+      "topic": "mod",
+      "title": "同余关系对相同的自然数次幂保持",
+      "body": "mod ?a ?b ?n → pow_mod ?a ?b ?n ?m",
+      "scope": "基数按同一模数同余，指数相同。",
+      "url": "https://github.com/QingCaiA/MathModules/blob/main/mm_template.py",
+      "source": "templates",
+      "status": "符号模板，核对原声明后使用"
+    }
+  ],
+  "sources": {
+    "templates": {
+      "name": "MathModules · mm_template.py",
+      "version": "1",
+      "license": "仅列规则与声明定位名"
+    }
+  },
+  "counts": {
+    "lean": 10,
+    "method": 0,
+    "paper": 0,
+    "project": 0,
+    "case": 0
+  }
+}

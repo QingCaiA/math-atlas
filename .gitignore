@@ -1,0 +1,27 @@
+# User material and generated local stores
+private/
+vault/
+.local/
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.db*
+*.sqlite*
+*.jsonl
+*.zip
+*.log
+*.pdf
+*.olean
+.lake/
+lean.json
+*.pem
+*.key
+*.tmp
+*.bak
+.DS_Store
+*.json
+!/examples/*.json
+!**/data/**/*.json
+!**/data/*.json
