@@ -3,7 +3,7 @@ from base import *
 from catalog import build,research
 from display import render
 from contextlib import closing
-ALLOW=['id','title','summary','status','limits','verification','parents','parent_basis','sources','roots','examples','ideas','tags','evolution','thread_id','date','novelty','methods','method_uses']
+ALLOW=['id','title','summary','status','limits','verification','parents','parent_basis','sources','roots','examples','ideas','tags','evolution','thread_id','date','novelty','methods','method_uses','main_claims','external_refs']
 def valid(p,folder=False,*,directory):
  if not isinstance(p,str) or not p or p.startswith(('\\\\','//')):
   raise ValueError('需要本地路径')
@@ -52,6 +52,9 @@ def normalize(r,directory=None):
     if item['from'] not in keys:raise ValueError('起点不在库中')
     item['to']=r['id']
  if 'thread_id' in r and not re.fullmatch('[0-9a-f-]{36}',r['thread_id']):raise ValueError('对话编号无效')
+ if 'main_claims' in r or 'external_refs' in r:
+  from claim_evidence import check_registration
+  check_registration(r,lambda p: valid(p,directory=directory))
  if 'methods' in r or 'method_uses' in r:
   from method_view import check_registration
   import lean_index
@@ -68,7 +71,7 @@ def register(path,dry=False):
   dest=folder/(r['id']+'.json')
   if dest.exists():raise ValueError('登记已存在')
   atomic(dest,out(r))
-  try:stats=build()
+  try:stats=build(registering=r['id'])
   except Exception:
    if dest.read_text('utf8')==out(r):dest.rename(dest.with_suffix('.rejected'))
    raise

@@ -30,6 +30,12 @@ def find_studies(c,q,n=6):
  for row in c.execute("select doc from studies"):
   r=json.loads(row[0]);sid=fold(r['id'])
   a=4*relevance(sid+' '+r['title']+' '+' '.join(r['tags']),t)+2*relevance(r['summary'],t)+relevance(r['limits'],t)
+  if r.get('custom') and (r.get('main_claims') or r.get('external_refs')):
+   fields=[v for claim in r.get('main_claims',[]) for v in
+           (claim.get('id'),claim.get('name'),claim.get('statement'),claim.get('scope'),claim.get('remaining'),
+            *(e.get('declaration') for e in claim.get('evidence',[])))]
+   fields.extend(ref['title'] for ref in r.get('external_refs',[]) if isinstance(ref,dict))
+   a+=relevance(' '.join(v for v in fields if v),t)
   if sid in t[0]:a+=300
   if sid.startswith('f-') and any(w.startswith('r') and ('-'+w+'-') in sid for w in t[0]):a+=95
   if a>0 and sid.startswith('f-'):a+=8
@@ -130,7 +136,7 @@ def graph(c,sid,depth=1,history=False):
     nxt.update([x['from'],x['to']])
   queue=nxt-seen
  return result
-def brief(q,n=4,with_chat=True):
+def brief(q,n=4,with_chat=True,idea_mode=''):
  with closing(research()) as c:
   found=find_studies(c,q,n+3)
   names=lean(c,q,n,[r['id'] for r in found])
@@ -143,23 +149,50 @@ def brief(q,n=4,with_chat=True):
   for sid in ids[:3]:
    for x in graph(c,sid):
     if x not in e and x['kind']=='定理演化':e.append(x)
-  items={k:find_extra(c,q,k,ids,n) for k in ('cases','ideas')}
+  from candidate_review import Review,FILE,matches_mode
   from prep_review import topic_context
-  found,items['ideas']=topic_context(c,q,found,items['ideas'],n)
+  review=Review(c,BASE/FILE)
+  explicit=q.removeprefix('MA:')
+  exact=review.ideas.get(explicit)
+  if exact:
+   pool=[exact]
+  elif not q and idea_mode:
+   pool=list(review.ideas.values())
+  else:
+   pool=find_extra(c,q,'ideas',ids,len(review.ideas))
+   if re.fullmatch(r'\d+\.\d+',q):
+    # Match decimal labels as whole tokens.
+    token=re.compile(r'(?<![\d.])'+re.escape(q)+r'(?![\d.])')
+    pool=[x for x in review.ideas.values() if token.search(' '.join(
+          [x['question'],x['title'],review.entries.get(x['id'],{}).get('spec',{}).get('remaining','')]))]
+   if re.fullmatch(r'R\d+',q,re.I):
+    pool=[v for v in pool if q.upper() in v['study'].split('-') or
+          q.upper() in v['id'].split('-') or q.upper() in review.records[v['study']].get('tags',[])]
+  found,pool=topic_context(c,q,found,pool,n)
+  if not idea_mode and q and not re.fullmatch(r'R\d+',q,re.I):
+   # For an exact subject search, retain the matching archived question.
+   pool=pool[:n]
+  visible=[r for r in review.project(pool) if matches_mode(r,idea_mode)]
+  if idea_mode in ('review','suspect'):
+   visible.sort(key=lambda r:0 if r['freshness'].get('review') else 1)
+  if not exact and re.fullmatch(r'R\d+',q,re.I):
+   visible.sort(key=lambda r:(r['freshness']['stale'],r['freshness']['state']!='current'))
+  items=dict(cases=find_extra(c,q,'cases',ids,n),ideas=visible[:n])
   result={'studies':found[:n],'edges':e[:6],'lean':names,**items}
   if with_chat:result['chats']=find_chats(q,min(n,4))
-  if not found:result['passages']=passages(c,q,n)
+  if not found and q:result['passages']=passages(c,q,n)
   return result
-def direction_cards(q,n=4):
+def direction_cards(q,n=4,mode=''):
  """Build source-linked prompts using current candidate ideas, matched counterexamples and endpoints."""
- r=brief(q,n,False);cards=[]
+ r=brief(q,n,False,mode);cards=[]
  for idea in r['ideas']:
   k=idea['study']
   near=[x for x in r['cases'] if x['study']==k]
   def family(x):
    return x.split('-')[1] if x.startswith('F-') else x
   if not near:near=[x for x in r['cases'] if family(x['study'])==family(k)]
-  cards.append({**idea,'check':[x['id']+' · '+x['statement'] for x in near[:2]],'label':'待验证选题'})
+  cards.append({**idea,'check':[x['id']+' · '+x['statement'] for x in near[:2]],'label':idea['freshness']['label']})
+ if mode or cards or re.fullmatch(r'\d+\.\d+',q):return cards
  if not cards:
   for x in r['cases'][:n]:
    cards.append(dict(title='界定反例的适用范围',study=x['study'],question='限定什么条件后可以恢复这条被否定的断言？ '+x['statement'],method='先重放 '+x['id']+'，定位首个失败前提，逐次只改一个假设。',stop='若已有更一般的先例或新假设直接包含结论，则停止。',source=x['source'],label='自动生成的候选问题，未查新'))
@@ -169,4 +202,9 @@ def direction_cards(q,n=4):
  if not cards:
   for x in r['studies'][:n]:
    cards.append(dict(title='检验假设的必要性',study=x['id'],question='哪条适用条件可以削弱，或由最小反例证明不可少？ '+x['limits'],method='对照原文与近期后续，选择一个尚未处理的假设，先证或驳最小特例。',stop='如已被后续覆盖或只是换名，就停止。',source=x['sources'][0],label='自动生成的候选问题，未查新'))
+ with closing(research()) as c:
+  from candidate_review import Review,FILE
+  review=Review(c,BASE/FILE)
+  for card in cards:
+   card['freshness']=review.assess(dict(card,id=''))
  return cards

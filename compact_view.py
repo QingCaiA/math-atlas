@@ -64,8 +64,17 @@ def method(row):
     return dict(evidence(row), uses=[evidence(u) for u in row['uses']])
 
 
+def short_review(row):
+    if 'freshness' not in row:
+        return row
+    f=omit(row['freshness'],'review path')
+    if 'evidence' in f:
+        f['evidence']=pick(f['evidence'],'study file line end')
+    return dict(row,freshness=f)
+
+
 def agenda(row):
-    return omit(row, 'doc quote')
+    return short_review(omit(row, 'doc quote'))
 
 
 def questions(page):

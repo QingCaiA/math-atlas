@@ -26,7 +26,7 @@ def compact(data,mode,n):
     width = {"brief":170,"standard":520,"detailed":2800}[mode]
     budget = {"brief":3800,"standard":9500,"detailed":24000}[mode]
     out={}
-    keys="id study title status limits summary qualified signature statement scope witness question label stop from to relation kind path line source sources body text updated snippet turnid".split()
+    keys="id study title status limits summary qualified signature statement scope witness question label freshness state stale successor reason remaining evidence file end stop from to relation kind path line source sources body text updated snippet turnid".split()
     def trim(v,depth=0):
         nonlocal budget
         if budget<=0 or depth>5:return "…"

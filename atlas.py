@@ -15,7 +15,10 @@ def show(items,limit=20):
    print('×',r['id'],r['study'],r['statement'],'\n ',r['witness'],'\n  适用范围',r['scope'],'\n ',r['source']+'#L'+str(r.get('line',1)))
   elif 'method' in r:
    print('?',r.get('id',''),r.get('study'),r.get('label','候选方向'),r['question'],'\n ',r['method'],'\n  停止条件',r['stop'])
-   if r.get('check_successors'):print('  后继待核',*r['check_successors'])
+   if r.get('freshness'):
+    from candidate_review import describe
+    print(' ',describe(r['freshness']))
+   if r.get('check_successors'):print('  相关后继',*r['check_successors'])
    if r.get('check'):print('  先核对',*r['check'])
    print(' ',r['source']+'#L'+str(r.get('line',1)))
   elif 'body' in r:print('•',r.get('study',''),r.get('path','')+'#L'+str(r.get('line',1)),r['body'])
@@ -28,12 +31,14 @@ def compact_index(result,cmd):
   'edges':'from to kind relation',
   'lean':'id study kind qualified',
   'cases':'id study statement scope',
-  'ideas':'id study question stop check_successors follow_count',
+  'ideas':'id study question stop check_successors follow_count freshness',
   'passages':'path line body',
   'chats':'id study title provider',
  }
  from compact_view import pick
  compact={k:[pick(r,fields[k]) for r in rows] for k,rows in result.items()}
+ from compact_view import short_review
+ if 'ideas' in compact:compact['ideas']=[short_review(r) for r in compact['ideas']]
  for old,item in zip(result.get('chats',[]),compact.get('chats',[])):
   item['date']=stamp(old['updated'])[:10]
   if cmd=='recall':
@@ -66,6 +71,10 @@ def run(a):
   if cmd=='sync':dialogs.sync(a.full,include_chats=a.include_chats)
   if cmd!='status':display.render()
   return dict(math=json.loads((BASE/'coverage.json').read_text('utf8')) if (BASE/'coverage.json').exists() else {},dialogs=dialogs.status())
+ if cmd=='ideas' and getattr(a,'mode',''):
+  from candidate_review import LABELS
+  if a.mode not in (*LABELS,'all','active','stale'):raise ValueError('请核对候选筛选方式')
+  return {'ideas':direction_cards(q,n,a.mode)}
  if not q:raise ValueError('请提供课题、术语或编号')
  if cmd=='recall':return {'chats':find_chats(q,n)}
  if cmd=='prep':return brief(q,n,not a.math_only)
@@ -81,10 +90,16 @@ def run(a):
    return {'仅供筛查的原文命中':[dict(r) for r in c.execute('select * from candidate_cases where study=? or instr(lower(body),?)>0 limit ?',(q.upper(),q.lower(),n))]}
   if cmd=='refs':
    return {'同项目源码名称命中，并非内核依赖':[dict(r) for r in c.execute("select d.* from decls d join name_hits r on d.id=r.a where r.b=? limit ?",(int(q),n))]}
-  if cmd=='detail':
-   r=c.execute('select doc from studies where id=?',(q.upper(),)).fetchone()
-   if not r:raise ValueError('找不到这个研究编号')
-   return json.loads(r[0])
+  if cmd in ('detail','trace'):
+   r=c.execute('select id,doc from studies where id=?',(q,)).fetchone()
+   if not r:
+    matches=c.execute('select id,doc from studies where id=? collate nocase limit 2',(q,)).fetchall()
+    if len(matches)>1:raise ValueError('研究编号有歧义，请核对大小写')
+    if not matches:raise ValueError('找不到这个研究编号')
+    r=matches[0]
+   if cmd=='detail':return json.loads(r[1])
+   from claim_evidence import trace
+   return trace(c,r[0],a.target)
   if cmd=='source':
    r=c.execute('select d.line,f.path,b.encoded,b.digest from decls d join files f on f.study=d.study and f.path=d.path join blobs b on b.digest=f.digest where d.id=?',(int(q),)).fetchone()
    if not r:raise ValueError('找不到这个声明编号')
@@ -99,15 +114,15 @@ def run(a):
 def main():
  if sys.stdout and hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(encoding='utf8')
  ap=argparse.ArgumentParser(description='MathAtlas 本地索引。prep 综合查询 · recall 对话 · docs 文稿 · lean 声明 · ideas 候选方向')
- ap.add_argument('command',choices='prep recall graph cases candidates lean docs search ideas refs source detail status build sync render methods tools modules proofpaths lemmas'.split())
+ ap.add_argument('command',choices='prep recall graph cases candidates lean docs search ideas refs source detail trace status build sync render methods tools modules proofpaths lemmas'.split())
  ap.add_argument('query',nargs='?',default='')
  ap.add_argument('-n',type=int,default=4);ap.add_argument('--depth',type=int,default=1)
  ap.add_argument('--json',action='store_true');ap.add_argument('--full',action='store_true')
- ap.add_argument('--mode',default='',help='proofpaths 支持 joint / calls / pending。steps 逐步查调用。tools 可筛 proof / review / paper / auto / lean，methods 可筛 proof / internal / blocked / revision / leads 等')
- ap.add_argument('--target',default='',help='methods 同时核对一个目标题')
+ ap.add_argument('--mode',default='',help='ideas 可用 stale / solved / refuted / narrowed / suspect / review / current / active / all。proofpaths 支持 joint / calls / effects / shared / boundaries / drafts / pending。tools 可筛 proof / review / paper / auto / lean，methods 可筛 proof / internal / blocked / revision / leads 等')
+ ap.add_argument('--target',default='',help='methods 同时核对一个目标题，trace 限定本登记的子主张编号')
  ap.add_argument('--offset',type=int,default=0)
  ap.add_argument('--math-only',action='store_true')
- ap.add_argument('--compact',action='store_true',help='prep / recall / tools / methods 仅输出精简 JSON 索引，省略证明与长引文')
+ ap.add_argument('--compact',action='store_true',help='prep / recall / ideas / tools / methods 仅输出精简 JSON 索引，省略证明与长引文')
  ap.add_argument('--scope',type=json.loads,help='lemmas 或 proofpaths 的结构化试算，限本机')
  ap.add_argument('--include-chats',action='store_true',help='仅 sync，明确同意读取本机 Codex 可见对话并写入私有索引')
  a=ap.parse_args()
@@ -115,8 +130,8 @@ def main():
  if a.command not in ('build','status','lemmas','proofpaths','recall') and not TARGET.is_file():
   ap.error('请先运行 python -X utf8 atlas.py build 或 python -X utf8 demo.py')
  if a.scope is not None and a.command not in ('lemmas','proofpaths'):ap.error('--scope 仅用于 lemmas 和 proofpaths')
- if a.compact and a.command not in ('prep','recall','tools','methods','modules','proofpaths','lemmas'):
-  ap.error('--compact 仅支持 prep / recall / tools / methods / modules / proofpaths / lemmas')
+ if a.compact and a.command not in ('prep','recall','ideas','tools','methods','modules','proofpaths','lemmas'):
+  ap.error('--compact 仅支持 prep / recall / ideas / tools / methods / modules / proofpaths / lemmas')
  if a.command=='lemmas':
   from mm_lemmas import synthesize,catalogue
   print(out(synthesize(a.scope) if a.scope is not None else catalogue(a.query,a.compact)));return
@@ -156,7 +171,7 @@ def main():
   data=page_view(a.command,result) if a.command in ('tools','methods') else compact_index(result,a.command)
   if external:data['_external']=external
   print(out(data));return
- if a.json or a.command in ('status','build','sync','render','detail','source','methods','tools'):
+ if a.json or a.command in ('status','build','sync','render','detail','trace','source','methods','tools'):
   if external:result['_external']=external
   print(json.dumps(result,ensure_ascii=False,indent=None if a.json else 2));return
  if external:print('外部数学模块 · 详情用 modules 查询',out(external))

@@ -68,7 +68,7 @@ def chunks(text):
   if n>=720:
    yield start,'\n'.join(buf)[:4000];buf=[];n=0
  if buf:yield start,'\n'.join(buf)
-def build():
+def build(registering=None):
  with lock('research') as ok:
   if not ok:raise RuntimeError('research build in progress')
   rows,cx,ideas,edges=compile_data()
@@ -86,7 +86,9 @@ def build():
     docs.update(e['source'] for e in edges if e['to']==key)
     docs.update(e['source'] for e in cx+ideas if e['study']==key)
     files=sorted(docs|set(leans))
-    names={x['name'].split('.')[-1] for x in r.get('main_claims',[])}
+    names={x['name'].split('.')[-1] for x in r.get('main_claims',[]) if 'evidence' not in x}
+    pinned={e['source'] for x in r.get('main_claims',[])
+            for e in x.get('evidence',[]) if e['kind']=='lean'}
     specs=[];dids=[];seen_here=set()
     for p in files:
      path=Path(p);suffix=path.suffix.lower()
@@ -97,7 +99,8 @@ def build():
      if new:
       seen.add(digest);snap+=len(raw)
       c.execute('insert into blobs values(?,?,?)',(digest,len(raw),zlib.compress(raw,3)))
-     if digest in seen_here:continue
+     # Preserve the locator when a claim references a byte-identical copy.
+     if digest in seen_here and p not in pinned:continue
      seen_here.add(digest)
      if suffix not in ('.lean','.md','.tex','.csv','.txt','.html','.py'):continue
      text=raw.decode('utf-8-sig','replace')
@@ -120,6 +123,9 @@ def build():
       row=c.execute('insert into decls values(NULL,?,?,?,?,?,?,?,?,?)',(key,p,i,kind,name,qual,sig,hashcode,main))
       dids.append(row.lastrowid);specs.append(d)
     c.executemany('insert or ignore into name_hits values(?,?)',((dids[i],dids[j]) for i,j in lean_index.lexical(specs)))
+    if r.get('custom') and r.get('main_claims'):
+     from claim_evidence import project
+     project(c,r,registering==key)
     if 'methods' in r or 'method_uses' in r:
      from method_view import validate_archived
      validate_archived(c,r)

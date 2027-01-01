@@ -27,5 +27,20 @@
       "source": "finite.md",
       "line": 5
     }
+  ],
+  "main_claims": [
+    {
+      "id": "FINITE",
+      "name": "有限集合上的单射自映射",
+      "statement": "有限集合到自身的单射一定是双射。",
+      "scope": "定义域与陪域必须是同一有限集合。",
+      "evidence": [
+        {
+          "kind": "paper",
+          "source": "finite.md",
+          "line": 3
+        }
+      ]
+    }
   ]
 }

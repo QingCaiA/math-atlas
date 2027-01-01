@@ -163,6 +163,22 @@ def dispatch(q='', scope=None, compact=False):
 
 def brief(result):
     for x in result.get('results', [result]):
+        if x.get('kind')=='application' or result.get('mode')=='boundaries':
+            if __package__:
+                from .premise_audit import compact
+            else:
+                from premise_audit import compact
+            compact(x)
+            continue
+        if result.get('mode')=='effects':
+            for field in ('provider','original'):
+                s=x[field]
+                if field=='provider' and 'audit' not in x:x['provider_inputs']=s['inputs']
+                x[field]=dict(tool=s['tool'],method=s['method'],source=s['source'],file=s['site']['file'],
+                              line=s['site']['line'],end=s['end'])
+            x['case_ids']=[c['id'] for c in x['cases']]
+            for k in ('target_signature','guard','parameters'):
+                x.pop(k,None)
         for k in ('routes','given','control','sources','scope','cases','signature','reported_status'):
             x.pop(k,None)
         if 'steps' in x:

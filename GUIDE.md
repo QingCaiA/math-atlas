@@ -18,6 +18,35 @@ python -X utf8 atlas.py graph A-DEMO
 
 若记录反例，其 `source` 必须列在 `sources` 中，`line` 从 1 开始计数。新建编号不可重复，修订时请分配新的大写 `A-` 编号，在 `parents` 填写旧编号，并用 `parent_basis` 说明继承的内容。
 
+## 主张与证据
+
+一张研究卡可以包含多个核验范围不同的结论。在 `main_claims` 中为每条结论指定本卡内唯一的 `id`，填写名称 `name`、陈述 `statement`、适用范围 `scope` 和非空的 `evidence` 列表。尚需补充的前提可写在 `remaining`。原有卡片可以继续使用。
+
+每处证据至少填写 `kind`、`source` 和从 1 开始的 `line`。多行引文可加 `end_line`，包含末行。路径必须指向本卡的来源文件或通过 `roots` 收录的 Lean 源码。文件摘要由登记程序生成。
+
+| 类型 | 定位要求 |
+| --- | --- |
+| `paper`、`finite`、`receipt` | 分别用于书面论证、有限检查和核验记录。行号指向已登记文本的对应说明。 |
+| `lean` | 指向可索引的 `theorem` 或 `lemma` 声明首行，同时记录声明名和源码摘要。 |
+| `external` | 在文稿中标出引用行，`ref` 指向本卡 `external_refs` 里的条目。引用条目至少填写 `id` 与 `title`。 |
+
+新版演示记录支持按主张编号查询。
+
+```bash
+python -X utf8 atlas.py trace A-DEMO --target FINITE
+```
+
+`located` 表示已定位，`stale` 表示版本或声明与登记时不符，`missing` 表示快照缺件。查询读取已归档的版本。原文件在磁盘上改动后，重建索引才会反映变化。文稿链接推得的候选位置仍需人工确认。
+
+## 候选方向与证明前提
+
+```bash
+python -X utf8 atlas.py ideas --mode all --compact
+python -X utf8 atlas.py proofpaths --mode effects --compact
+```
+
+候选方向可用 `--mode review` 筛选待复核项。`suspect` 是需要回查后续研究的提示。证明调用可用 `effects` 查看前提记录，`shared` 对照共同调用，`boundaries` 查看反例范围。去掉 `--compact` 可读详细记录。没有对应材料时查询可以为空。
+
 ## 重建库与快照
 
 登记时会把卡片副本保存在 `vault/additions/`。重建时以库内卡片和当前原件为准，修改登记时传入的 JSON 文件不会改变库内卡片。重建前请备份 `vault/` 和原件，保留源路径。

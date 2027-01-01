@@ -22,6 +22,13 @@ def data():
    chats.append(r)
   meta.update(threads=len(chats),helium=sum(x['provider']=='helium' for x in chats),built=stamp())
   view=[{k:s[k] for k in ('id','title','summary','status','verification','limits','tags','parents','sources','url','thread_id','linked_threads','questions','doi','notes','declarations','novelty') if k in s} for s in studies]
+  from claim_evidence import candidates
+  for item,record in zip(view,studies):
+   if record.get('custom'):
+    for field in ('main_claims','external_refs'):
+     if record.get(field):item[field]=record[field]
+    links=candidates(c,record,{},local_paths=True)
+    if links:item['trace_links']=links
   # Keep namespaces distinct even when source text is identical.
   lemmas={}
   q="""select code_hash,study,qualified,path,line,signature from decls order by important desc,
@@ -30,7 +37,9 @@ def data():
    digest=(digest,name)
    if digest not in lemmas:lemmas[digest]=dict(name=name,study=[study],file=file,line=line,signature=sig)
    elif study not in lemmas[digest]['study']:lemmas[digest]['study'].append(study)
-  return dict(studies=view,examples=records('cases'),edges=records('edges'),ideas=records('ideas'),theorems=list(lemmas.values()),chats=chats,stats=meta)
+  from candidate_review import Review,FILE
+  ideas=Review(c,BASE/FILE).project(records('ideas'))
+  return dict(studies=view,examples=records('cases'),edges=records('edges'),ideas=ideas,theorems=list(lemmas.values()),chats=chats,stats=meta)
 def render():
  with lock('render') as ok:
   if not ok:return

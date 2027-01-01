@@ -158,14 +158,32 @@ def cases(db,tools,payload,q):
 
 
 def page(db,home,book,snapshot,mode,q='',limit=20,offset=0):
-    check(mode in ('joint','calls','pending') and 0<=limit<=200 and offset>=0,'请选 joint、calls 或 pending，并检查分页')
+    check(mode in ('joint','calls','pending','effects','shared','boundaries','drafts') and 0<=limit<=200 and offset>=0,'请选 joint、calls、effects、shared、boundaries、drafts 或 pending，并检查分页')
     payload={}
     if book.version:
         obj=edition(home/CATALOG,snapshot)
         check(digest(obj['payload'])==book.version,'方法版本变化，请重开工作台')
         payload=obj['payload']
     tools=Tools(db,home/REVIEW,book,snapshot)
-    result=cases(db,tools,payload,q) if mode=='joint' else calls(db,tools,payload,q,mode=='pending')
+    if mode in ('effects','shared','boundaries','drafts'):
+        if __package__:
+            from .premise_effects import project,drafts,FILE
+        else:
+            from premise_effects import project,drafts,FILE
+        if mode=='drafts':
+            result=drafts(db,tools,payload,home/FILE,snapshot,q)
+        else:
+            if __package__:
+                from . import premise_audit as audit
+            else:
+                import premise_audit as audit
+            live=calls(db,tools,payload,'',False) if mode=='effects' else None
+            result=audit.project(db,tools,payload,q,mode,live)
+            if mode=='effects':
+                old=project(db,tools,payload,home/FILE,snapshot,q,live)
+                result=audit.merge(old,result,q)
+    else:
+        result=cases(db,tools,payload,q) if mode=='joint' else calls(db,tools,payload,q,mode=='pending')
     result.update(total=len(result['results']),offset=offset,mode=mode)
     result['results']=result['results'][offset:offset+limit]
     return result

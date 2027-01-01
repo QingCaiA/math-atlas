@@ -664,7 +664,8 @@ $('provider').textContent='本地执行记录 '+fm(chats.filter(x=>x.kind==='exe
 let tab=0,query='',filter='',active=null,page=0,shown=[],tim,timerDraw=()=>{},focusHistory=[];
 const pageSize=38,flags=new Set(['schedule','follow','math']);
 const first=studies[0];
-const fields=(x,j)=>j<2?[x.id,x.title,x.tags,x.summary,x.limits,x.status,x.verification,x.thread_id,x.novelty,array(x.questions).map(q=>q.question),cat(x),j===1?linesFor(x.id).map(e=>e.relation):'']:j===5?[x.title,x.id,x.kind,kinds[x.kind],provider(x.provider),x.summary,x.local,date(x.updated)]:j===4?[x.name,x.signature,x.study,x.file]:[x.title,x.id,x.statement,x.witness,x.scope,x.verification,x.question,x.method,x.stop,x.study,x.source];
+const evidenceTerms=x=>[...array(x.main_claims).flatMap(c=>[c.id,c.name,c.statement,c.scope,c.remaining,...array(c.evidence).map(e=>e.declaration)]),...array(x.external_refs).map(r=>r.title)];
+const fields=(x,j)=>j<2?[x.id,x.title,x.tags,x.summary,x.limits,x.status,x.verification,x.thread_id,x.novelty,evidenceTerms(x),array(x.questions).map(q=>q.question),cat(x),j===1?linesFor(x.id).map(e=>e.relation):'']:j===5?[x.title,x.id,x.kind,kinds[x.kind],provider(x.provider),x.summary,x.local,date(x.updated)]:j===4?[x.name,x.signature,x.study,x.file]:[x.title,x.id,x.statement,x.witness,x.scope,x.verification,x.question,x.method,x.stop,x.study,x.source,x.label,x.freshness?.reason,x.freshness?.successor,x.freshness?.remaining];
 for(let j=0;j<categories.length;j++){
  const c=categories[j];c.keys=c.rows.map(x=>fold(fields(x,j)));c.filtered=c.rows;
  if(j===0||j===4)$('tabs').append(text('div','caption',j===0?'研究空间':'资料索引'));
@@ -692,6 +693,7 @@ function source(v,ln){
 function resetFilters(){
  const select=$('filter');select.replaceChildren();filter='';
  const items=tab<2?['独立记录','后续研究','内部复核',...new Set(studies.map(x=>array(x.tags)[0]).filter(Boolean))]:tab===5?['未归档','已归档',...new Set(chats.map(x=>provider(x.provider))),...new Set(chats.map(x=>kinds[x.kind]||x.kind).filter(Boolean))]:[...new Set(categories[tab].rows.flatMap(x=>slist(x)))].filter(Boolean).sort();
+ if(tab===3)items.unshift('已过期',...new Set(ideas.map(x=>x.label).filter(Boolean)));
  for(const name of new Set(['',...items])){const o=text('option','',name||(tab===5?'全部对话':tab<2?'全部研究':'全部课题'));o.value=name;select.append(o)}
  select.hidden=!items.length;
 }
@@ -699,6 +701,7 @@ function include(x){
  if(!filter)return true;
  if(tab<2)return cat(x)===filter||array(x.tags).includes(filter);
  if(tab===5)return filter==='已归档'?!!+x.archived:filter==='未归档'?!+x.archived:filter===provider(x.provider)||filter===(kinds[x.kind]||x.kind);
+ if(tab===3&&(x.label===filter||(filter==='已过期'&&x.freshness?.stale)))return true;
  return slist(x).includes(filter);
 }
 function updateKeys(){
@@ -730,7 +733,7 @@ function renderList(reset=false){
   const b=btn('',()=>{active=x;renderList();renderDetail();goDetail()},'entry');
   b.setAttribute('aria-current',String(active===x));
   const key=tab===5?date(x.updated):tab<=1?x.id:studyRef(x)||x.id;
-  const part=tab===5?provider(x.provider):tab<2?(array(x.tags)[0]||cat(x)):tab===4?(x.line?'L'+x.line:'Lean'):x.id;
+  const part=tab===5?provider(x.provider):tab<2?(array(x.tags)[0]||cat(x)):tab===4?(x.line?'L'+x.line:'Lean'):tab===3?(x.label||x.id):x.id;
   const meta=apart(text('span','mono',key),text('span','',part));meta.classList.add('meta');
   b.append(meta,text('strong','',x.title||x.name||x.id));
   if(tab===5&&x.summary)b.append(text('span','excerpt',x.summary));list.append(b);
@@ -886,9 +889,56 @@ function locationBar(){
  const fragment=address(active);
  if(location.hash!==fragment)try{history.replaceState(null,'',fragment)}catch{}
 }
+function claimTrace(d,x){
+ const claims=array(x.main_claims).filter(c=>Array.isArray(c.evidence)),refs=array(x.external_refs);
+ const labels={lean:'Lean 声明',paper:'纸笔论证',finite:'有限检查',external:'外部结果',receipt:'核验记录'};
+ const hits=array(x.trace_links);
+ const box=node('details','links',text('summary','',claims.length?'逐条证据 · '+claims.length:hits.length?'证据追溯 · '+hits.length+' 处待核定位':'证据追溯与送审包'));
+ box.append(text('p','details-context',claims.length?'位置按快照核对。链接打开本地原件，原件可能已有变化。':'这条记录未分列登记证据。可在 AgentAtlas 核对文稿引用与送审包附件。'));
+ for(const c of claims){
+  const part=node('details','',text('summary','',c.id+' · '+c.name));
+  part.append(text('p','body',c.statement),text('p','details-context','适用范围　'+c.scope));
+  for(const e of c.evidence){
+   const current=e.anchor_state==='located';
+   const state=current?'快照位置匹配':e.anchor_state==='missing'?'未找到原件':'版本或声明待核';
+   const head=row(badge(labels[e.kind]),text('span','minor',state));
+   const entry=node('div','edge-info',head);
+   if(e.declaration)entry.append(text('p','mono body',e.declaration));
+   if(e.ref)entry.append(text('p','details-context','参照文献　'+e.ref));
+   if(e.note)entry.append(text('p','details-context',e.note));
+   const loc='L'+e.line+(e.end_line>e.line?'–'+e.end_line:'');
+   if(current)entry.append(source(e.source,e.line));
+   else entry.append(text('p','body',e.source+' · '+loc));
+   const identity=row(text('span','minor',loc+' · '+e.sha.slice(0,12)),btn('复制原件摘要',()=>copy(e.sha)));
+   entry.append(identity);part.append(entry)
+  }
+  if(c.remaining)caution(part,c.remaining,'剩余前提与未覆盖部分');
+  box.append(part)
+ }
+ if(hits.length){
+  box.append(text('p','details-context','下列链接在目标文件内唯一命中声明。仅供定位，证明范围仍待核对。链接打开当前原件。'));
+  for(const h of hits){
+   const part=node('details','',text('summary','','L'+h.line+' → '+h.declaration));
+   part.append(source(x.sources[0],h.line),source(h.target_path,h.target_line),
+    row(text('span','minor','快照摘要 '+h.sha.slice(0,12)),btn('复制源码摘要',()=>copy(h.sha))));
+   box.append(part)
+  }
+ }
+ for(const ref of refs){
+  const entry=node('div','edge-info',text('p','body',[ref.id,ref.title,ref.version,ref.locator].filter(Boolean).join(' · ')));
+  if(web(ref.url))entry.append(link('查看外部文献 ↗',web(ref.url),'btn'));
+  box.append(entry)
+ }
+ if(/^[A-Za-z0-9-]+$/.test(x.id)){
+  const commands=row(btn('复制 AgentAtlas 送审包查询命令',()=>copy('python -B -X utf8 atlas.py query reviewpack --id '+x.id)));
+  commands.append(btn('复制 MathAtlas 证据查询命令',()=>copy('python -B -X utf8 atlas.py trace '+x.id)));
+  box.append(commands)
+ }
+ d.append(box)
+}
 function researchView(d,x){
  const relations=linesFor(x.id);
- const relatedSets=[['相关反例',cases,2],['可继续的问题',ideas,3],['重点声明',lean,4]].map(([name,set,j])=>[name,set.filter(e=>slist(e).includes(x.id)),j]);
+ const relatedSets=[['相关反例',cases,2],['候选与后续',ideas,3],['重点声明',lean,4]].map(([name,set,j])=>[name,set.filter(e=>slist(e).includes(x.id)),j]);
  const count=relatedSets.reduce((n,[,set])=>n+set.length,0);
  const tags=row();tags.classList.add('tags');
  for(const t of array(x.tags)){
@@ -944,6 +994,7 @@ function researchView(d,x){
  const map=desk.preview(x.id,relations.map(e=>({...e,type:graphType(e)})),id=>openStudy(id,1),()=>selectPane('graph'));
  if(map)d.append(map);
  if(x.verification)d.append(desk.section('核验记录','check'),text('p','body',x.verification));
+ claimTrace(d,x);
  const refs=row();
  for(const [label,set] of relatedSets)if(set.length)refs.append(btn(label+' · '+fm(set.length),()=>selectPane('related')));
  refs.append(btn('原题与来源',()=>selectPane('sources')));d.append(refs)
@@ -974,8 +1025,15 @@ function renderDetail(reset=true){
  }else if(tab===2){
   block(d,'被检验的断言',x.statement);block(d,'具体见证',x.witness);caution(d,x.scope,'反例的适用范围');block(d,'核验记录',x.verification);related(d,x);if(x.source)d.append(source(x.source,x.line))
  }else if(tab===3){
-  block(d,'研究问题',x.question);block(d,'先尝试的方法',x.method);caution(d,x.stop,'何时停止或换方向');related(d,x);if(x.source)d.append(source(x.source,x.line));
-  d.append(text('p','details-context','候选方向仍需查新与验证。'))
+  const f=x.freshness||{};
+  block(d,'研究问题',x.question);
+  if(f.label)meta.append(badge(f.label,'neutral'));
+  if(f.reason)caution(d,f.reason,f.label);
+  if(f.remaining)block(d,'保留的边界与余项',f.remaining);
+  if(f.successor)d.append(btn('查看后继 · '+f.successor,()=>switchTo(0,studies.find(v=>v.id===f.successor),false)));
+  if(f.evidence)block(d,f.evidence.file+' L'+f.evidence.line+'–'+f.evidence.end,f.evidence.quote);
+  block(d,f.stale?'原方法记录':'先尝试的方法',x.method);caution(d,x.stop,'何时停止或换方向');related(d,x);if(x.source)d.append(source(x.source,x.line));
+  d.append(text('p','details-context',f.stale?'旧目标已归档。判断限于上列范围。':'候选方向仍需查新与验证。'))
  }else if(tab===4){
   d.append(text('pre','',x.signature||'请查下方源文件。'),btn('复制声明',()=>copy(x.signature||x.name)));
   related(d,x);if(x.file)d.append(source(x.file,x.line));d.append(text('p','details-context','此处展示收录的声明文本，完整的命名空间、变量、假设与证明以对应源码为准。'))
