@@ -40,9 +40,21 @@ def data():
   from candidate_review import Review,FILE
   ideas=Review(c,BASE/FILE).project(records('ideas'))
   return dict(studies=view,examples=records('cases'),edges=records('edges'),ideas=ideas,theorems=list(lemmas.values()),chats=chats,stats=meta)
-def render():
- with lock('render') as ok:
-  if not ok:return
+def after_write(stats):
+ try:
+  if render(wait=10) is None:stats['render_error']='busy'
+ except Exception as exc:stats['render_error']=type(exc).__name__
+
+def render(wait=0):
+ deadline=time.monotonic()+wait
+ while True:
+  with lock('render') as ok:
+   if ok:return _render()
+  remaining=deadline-time.monotonic()
+  if remaining<=0:return
+  time.sleep(min(.05,remaining))
+
+def _render():
   obj=data()
   txt=out(obj).replace('<','\u005cu003c').replace('\u2028','\u005cu2028').replace('\u2029','\u005cu2029')
   template=(ROOT/'index.tpl').read_text('utf8')

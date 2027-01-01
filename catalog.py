@@ -2,6 +2,8 @@
 from base import *
 import lean_index,zlib,collections,html
 from contextlib import closing
+from copy import deepcopy
+import writer_queue
 TARGET=BASE/'research.db'
 def research():
  return db('research.db',True)
@@ -30,14 +32,20 @@ def schema(c):
  create table stats(doc text);
  create table proof_tool_picks(study text primary key,version integer,pin text,refs text);
  """)
-def compile_data():
+def compile_data(addition=None):
+ folder=BASE/'additions'
+ paths=list(folder.glob('*.json'))
+ pending=None
+ if addition is not None:
+  pending=folder/(addition['id']+'.json')
+  if pending in paths:raise ValueError('登记已存在')
+  paths.append(pending)
+ # A proposed card occupies its final sort position, but is not yet on disk.
  rows=[]
- extra=BASE/'additions'
- if extra.is_dir():
-  for p in sorted(extra.glob('*.json')):
-   doc=json.loads(p.read_text('utf-8-sig'))
-   if not isinstance(doc,dict) or not doc.get('custom') or not re.fullmatch('A-[A-Za-z0-9-]{1,70}',doc['id']):raise ValueError('Expected a local research record A-...')
-   rows.append(doc)
+ for p in sorted(paths):
+  doc=deepcopy(addition) if p==pending else json.loads(p.read_text('utf-8-sig'))
+  if not isinstance(doc,dict) or not doc.get('custom') or not re.fullmatch('A-[A-Za-z0-9-]{1,70}',doc['id']):raise ValueError('Expected a local research record A-...')
+  rows.append(doc)
  ids={r['id'] for r in rows}
  if len(ids)!=len(rows):raise ValueError('重复记录编号')
  cx,ideas,edges=[],[],[]
@@ -68,11 +76,8 @@ def chunks(text):
   if n>=720:
    yield start,'\n'.join(buf)[:4000];buf=[];n=0
  if buf:yield start,'\n'.join(buf)
-def build(registering=None):
- with lock('research') as ok:
-  if not ok:raise RuntimeError('research build in progress')
-  rows,cx,ideas,edges=compile_data()
-  dst=BASE/('research-'+str(time.time_ns())+'.tmp')
+def _compile(dst,registering,addition):
+  rows,cx,ideas,edges=compile_data() if addition is None else compile_data(addition)
   seen=set();scanned={};snap=0
   with closing(sqlite3.connect(dst)) as c:
    schema(c)
@@ -144,10 +149,95 @@ def build(registering=None):
     'candidate_lines':num('select count(*) from candidate_cases')}
    c.execute('insert into stats values(?)',(out(stats),));c.commit()
    if c.execute('pragma quick_check').fetchone()[0]!='ok':raise ValueError('DB integrity')
-  for i in range(20):
-   try:os.replace(dst,TARGET);break
-   except PermissionError:time.sleep(1)
-  else:raise PermissionError('database busy')
-  atomic(BASE/'coverage.json',json.dumps(stats,ensure_ascii=False,indent=2))
   return stats
+
+def published_stats():
+ if not TARGET.is_file():return {}
+ with closing(research()) as c:
+  return json.loads(c.execute('select doc from stats').fetchone()[0])
+
+def pending_file():
+ return BASE/'registration-pending.json'
+
+def _card_from_snapshot(c,key):
+ row=c.execute('select doc from studies where id=?',(key,)).fetchone()
+ if row is None:return None
+ record=json.loads(row[0])
+ # Keep registration pins, not the derived fields of a specific snapshot.
+ record.pop('declarations',None)
+ record.pop('lean_paths',None)
+ for claim in record.get('main_claims',[]):
+  for evidence in claim.get('evidence',[]):evidence.pop('anchor_state',None)
+ return record
+
+def _recover():
+ # Only a committed snapshot can supply a missing card. Both locks are held.
+ marker=pending_file()
+ if not marker.exists():return
+ intent=json.loads(marker.read_bytes())
+ if (not isinstance(intent,dict) or set(intent)!={'id','sha256'}
+     or not re.fullmatch('A-[A-Z0-9][A-Z0-9-]{0,69}',str(intent['id']))
+     or not re.fullmatch('[a-f0-9]{64}',str(intent['sha256']))):
+  raise ValueError('登记恢复标记无效')
+ key=intent['id']
+ with closing(research()) as c:record=_card_from_snapshot(c,key)
+ if record is not None:
+  if record.get('id')!=key or not record.get('custom') or h(out(record))!=intent['sha256']:
+   raise ValueError('已发布记录与登记摘要不符，请核对资料库')
+  folder=BASE/'additions'
+  folder.mkdir(exist_ok=True)
+  dest=folder/(key+'.json')
+  if dest.exists():
+   if json.loads(dest.read_text('utf-8-sig'))!=record:
+    raise ValueError('同编号卡片内容冲突，请核对资料库')
+  else:atomic(dest,out(record))
+ marker.unlink()
+
+@contextlib.contextmanager
+def writer(wait):
+ with writer_queue.turn(BASE,lock,wait) as free:
+  if not free:raise RuntimeError('等待写锁超时，登记或重建进行中')
+  _recover()
+  yield
+
+def publish(dst):
+ for i in range(20):
+  try:os.replace(dst,TARGET);return
+  except PermissionError:
+   if i==19:raise
+   time.sleep(1)
+
+def _rebuild(registering=None,addition=None):
+ with tempfile.NamedTemporaryFile(dir=BASE,prefix='research-',suffix='.tmp',delete=False) as f:
+  dst=Path(f.name)
+ try:
+  stats=_compile(dst,registering,addition)
+  if addition is not None:
+   with closing(sqlite3.connect(dst.as_uri()+'?mode=ro',uri=True)) as c:
+    if out(_card_from_snapshot(c,registering))!=out(addition):
+     raise ValueError('卡片与待发布快照不一致')
+   atomic(pending_file(),out(dict(id=registering,sha256=h(out(addition)))))
+  try:publish(dst)
+  except Exception:
+   if addition is not None and dst.exists():pending_file().unlink(missing_ok=True)
+   raise
+  if addition is not None:
+   try:_recover()
+   except Exception as exc:stats['card_error']=type(exc).__name__
+  try:atomic(BASE/'coverage.json',json.dumps(stats,ensure_ascii=False,indent=2))
+  except OSError as exc:stats['coverage_error']=type(exc).__name__
+  return stats
+ finally:
+  with contextlib.suppress(OSError):dst.unlink(missing_ok=True)
+
+def build(registering=None,*,wait=writer_queue.DEFAULT_WAIT):
+ # An older caller may already hold the outer lock. Do not queue behind
+ # a writer waiting for the same lock.
+ if owns_register():
+  writer_queue.validate_wait(wait)
+  with lock('research') as free:
+   if not free:raise RuntimeError('重建进行中')
+   _recover()
+   return _rebuild(registering)
+ with writer(wait):return _rebuild(registering)
 if __name__=='__main__':print(out(build()))

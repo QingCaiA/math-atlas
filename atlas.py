@@ -1,7 +1,7 @@
 """MathAtlas command line. Read-only by default. No network calls in search, prep or rebuild."""
 import argparse,sys,json
 from retrieve import *
-import dialogs,display
+import dialogs,display,writer_queue
 def show(items,limit=20):
  for r in items[:limit]:
   if 'turnid' in r:
@@ -67,10 +67,16 @@ def run(a):
    result['snapshot']=json.loads(c.execute('select doc from stats').fetchone()[0])['built']
    return result
  if cmd in ['status','sync','build','render']:
-  if cmd=='build':build()
-  if cmd=='sync':dialogs.sync(a.full,include_chats=a.include_chats)
-  if cmd!='status':display.render()
-  return dict(math=json.loads((BASE/'coverage.json').read_text('utf8')) if (BASE/'coverage.json').exists() else {},dialogs=dialogs.status())
+  if cmd=='build':
+   stats=build(wait=getattr(a,'wait',writer_queue.DEFAULT_WAIT))
+   display.after_write(stats)
+  else:
+   if cmd=='sync':dialogs.sync(a.full,include_chats=a.include_chats)
+   if cmd!='status':display.render()
+   stats=published_stats()
+  return dict(math=stats,dialogs=dialogs.status(),
+              writers=dict(active_or_waiting=writer_queue.count(BASE),
+                           publication_pending=pending_file().exists()))
  if cmd=='ideas' and getattr(a,'mode',''):
   from candidate_review import LABELS
   if a.mode not in (*LABELS,'all','active','stale'):raise ValueError('请核对候选筛选方式')
@@ -125,7 +131,12 @@ def main():
  ap.add_argument('--compact',action='store_true',help='prep / recall / ideas / tools / methods 仅输出精简 JSON 索引，省略证明与长引文')
  ap.add_argument('--scope',type=json.loads,help='lemmas 或 proofpaths 的结构化试算，限本机')
  ap.add_argument('--include-chats',action='store_true',help='仅 sync，明确同意读取本机 Codex 可见对话并写入私有索引')
+ ap.add_argument('--wait',type=float,default=argparse.SUPPRESS,help='仅 build，等待写锁的秒数，默认 600，0 表示只尝试一次')
  a=ap.parse_args()
+ if hasattr(a,'wait'):
+  if a.command!='build':ap.error('--wait 仅用于 build')
+  try:writer_queue.validate_wait(a.wait)
+  except ValueError as exc:ap.error(str(exc))
  if a.command=='sync' and not a.include_chats:ap.error('如确需索引本机私人对话，请先阅读 GUIDE.md，再加 --include-chats')
  if a.command not in ('build','status','lemmas','proofpaths','recall') and not TARGET.is_file():
   ap.error('请先运行 python -X utf8 atlas.py build 或 python -X utf8 demo.py')
@@ -151,7 +162,10 @@ def main():
   with closing(research()) as c:
    hit=c.execute('SELECT doc FROM studies WHERE id=?',(a.query.upper(),)).fetchone()
   print(out(lookup(a.query,json.loads(hit[0]) if hit else None,a.mode,a.n,a.offset,a.compact)));return
- result=run(a)
+ try:result=run(a)
+ except RuntimeError as exc:
+  if a.command=='build':ap.error(str(exc))
+  raise
  external=None
  if a.command=='prep':
   from mathmodules_bridge import preview

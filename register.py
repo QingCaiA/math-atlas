@@ -1,7 +1,7 @@
 """Validate and append one local research record. Does not execute any project files."""
 from base import *
 from catalog import build,research
-from display import render
+import catalog,display,writer_queue
 from contextlib import closing
 ALLOW=['id','title','summary','status','limits','verification','parents','parent_basis','sources','roots','examples','ideas','tags','evolution','thread_id','date','novelty','methods','method_uses','main_claims','external_refs']
 def valid(p,folder=False,*,directory):
@@ -61,28 +61,26 @@ def normalize(r,directory=None):
   check_registration(r,r['sources']+lean_index.leanpaths(r),lean_index.scan)
  r['custom']=True
  return r
-def register(path,dry=False):
- with lock('register') as free:
-  if not free:raise RuntimeError('登记进行中')
-  raw=json.loads(Path(path).read_text('utf-8-sig'))
-  r=normalize(raw,Path(path).resolve().parent)
-  if dry:return {'valid':r['id']}
-  folder=BASE/'additions';folder.mkdir(exist_ok=True)
-  dest=folder/(r['id']+'.json')
-  if dest.exists():raise ValueError('登记已存在')
-  atomic(dest,out(r))
-  try:stats=build(registering=r['id'])
-  except Exception:
-   if dest.read_text('utf8')==out(r):dest.rename(dest.with_suffix('.rejected'))
-   raise
-  render()
-  return stats
+def register(path,dry=False,*,wait=writer_queue.DEFAULT_WAIT):
+ # Pin the input now. Validate IDs, parents and evidence against the snapshot
+ # current at admission. Preflight does not reserve a place or an ID.
+ writer_queue.validate_wait(wait)
+ path=Path(path).resolve(strict=True)
+ raw=json.loads(path.read_text('utf-8-sig'))
+ if dry:return {'valid':normalize(raw,path.parent)['id']}
+ with catalog.writer(wait):
+  r=normalize(raw,path.parent)
+  stats=catalog._rebuild(r['id'],r)
+ display.after_write(stats)
+ return stats
 
 if __name__=='__main__':
  import argparse
  ap=argparse.ArgumentParser(description='从本地可信的 UTF-8 JSON 卡片登记一项研究')
  ap.add_argument('card',type=Path)
- ap.add_argument('--check',action='store_true',help='只检查格式和本地路径')
+ mode=ap.add_mutually_exclusive_group()
+ mode.add_argument('--check',action='store_true',help='按当前快照预检，不排队或预留编号')
+ mode.add_argument('--wait',type=float,default=writer_queue.DEFAULT_WAIT,help='等待写锁的秒数，默认 600，0 表示只尝试一次')
  args=ap.parse_args()
- try:print(out(register(args.card,args.check)))
+ try:print(out(register(args.card,args.check,wait=args.wait)))
  except Exception as e:ap.error(str(e))

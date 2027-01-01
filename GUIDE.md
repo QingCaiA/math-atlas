@@ -57,6 +57,23 @@ python -X utf8 atlas.py build
 
 生成的 `vault/research.db` 是供 AgentAtlas 导入的研究快照。请勿提交任何私有目录到版本库。
 
+## 并发写入与恢复
+
+`register.py` 和 `atlas.py build` 共用本地写入队列。写入进程按取得队号的顺序等待，默认最多等待 600 秒。可用 `--wait` 指定非负有限秒数，设为 0 时只尝试一次。等待超时后，本次命令不会登记卡片或重建索引。取得写锁后的建库、快照替换和页面生成时间另计。
+
+```bash
+python -X utf8 atlas.py status
+python -X utf8 atlas.py build --wait 120
+```
+
+登记前可运行 `python -X utf8 register.py private/my-card.json --check`。预检只核对当前快照和本地资料，不排队，也不预留编号。正式登记会先读取提交的卡片，取得写锁后再校验编号、父项、来源和证据。要立即尝试登记，可使用 `python -X utf8 register.py private/my-card.json --wait 0`。预检和等待选项不能同时使用。
+
+`status` 中的 `writers.active_or_waiting` 是当前持有队号的写入进程数，包含正在写入及排队等待的进程。`writers.publication_pending` 表示存在登记恢复标记，正常写入期间也可能短暂为真。
+
+程序先在临时库中建立索引，再原子替换 `vault/research.db`。如果登记进程在替换前后中断，下一次正式登记或重建会核对快照。替换前中断的卡片不会补入。替换后中断的卡片会在摘要匹配时从快照补回 `vault/additions/`。同编号文件内容冲突时会停止，请保留现场和备份。不要手动删除恢复标记或锁文件。
+
+若返回 `card_error`、`coverage_error` 或 `render_error`，表示新快照已经生效，但卡片副本、统计缓存或本地页面未能完成更新。登记后可用 `atlas.py detail` 加研究编号核对记录，避免重复登记。重建后可用 `atlas.py status` 查看正式库的统计。排除故障后再重建。恢复机制不能代替对资料库和原件的备份。
+
 ## 隐私与可选组件
 
 默认建库和演示不会导入 Codex 对话，也没有自动云摘要服务。只有显式执行 `python -X utf8 atlas.py sync --include-chats` 才会尝试读取本地 Codex 对话。这一功能与 AgentAtlas 的同名 `sync` 含义不同，并依赖特定本地数据库结构。过滤规则可能漏掉敏感内容。`vault/index.html` 也可能包含原文片段与本地路径，请勿对外分享。
